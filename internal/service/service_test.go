@@ -136,3 +136,24 @@ func TestRepeatedOperations(t *testing.T) {
 		t.Fatalf("已完成工单再更新应返回 ErrInvalidRepairTransition, 实得 %v", err)
 	}
 }
+
+func TestBorrowRecordQueryReturnsIsolatedCopy(t *testing.T) {
+	svc := setupService()
+	prop, _ := svc.RegisterProp("令旗", "手持")
+	borrow, err := svc.BorrowProp(prop.ID, "演员甲")
+	if err != nil {
+		t.Fatal(err)
+	}
+	first, err := svc.store.GetBorrowRecord(borrow.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	first.Borrower = "外部改写"
+	second, err := svc.store.GetBorrowRecord(borrow.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if second.Borrower != "演员甲" {
+		t.Fatalf("查询结果修改污染了存储，borrower = %q", second.Borrower)
+	}
+}
