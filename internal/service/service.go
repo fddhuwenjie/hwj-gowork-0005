@@ -123,9 +123,6 @@ func (s *Service) CreateRepairOrder(propID, note string) (*model.RepairOrder, er
 	if err != nil {
 		return nil, err
 	}
-	if prop.Status == model.PropStatusBorrowed {
-		return nil, ErrPropHasActiveBorrow
-	}
 	if prop.Status == model.PropStatusUnderRepair {
 		// 已经修护中，检查是否有未完成工单
 		if _, err := s.store.GetActiveRepairOrderByProp(propID); err == nil {
