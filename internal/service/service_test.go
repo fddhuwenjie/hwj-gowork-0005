@@ -89,6 +89,31 @@ func TestReturnWithDamageCreatesRepair(t *testing.T) {
 	}
 }
 
+func TestDamagedReturnKeepsPropUnavailable(t *testing.T) {
+	svc := setupService()
+	prop, err := svc.RegisterProp("水袖", "服饰")
+	if err != nil {
+		t.Fatal(err)
+	}
+	borrow, err := svc.BorrowProp(prop.ID, "演员甲")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := svc.ReturnProp(borrow.ID, true); err != nil {
+		t.Fatal(err)
+	}
+	stored, err := svc.store.GetProp(prop.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if stored.Status != model.PropStatusUnderRepair {
+		t.Fatalf("损坏归还后的道具状态 = %s, want %s", stored.Status, model.PropStatusUnderRepair)
+	}
+	if _, err := svc.BorrowProp(prop.ID, "演员乙"); err != ErrPropHasActiveRepair {
+		t.Fatalf("损坏道具再次借用错误 = %v, want %v", err, ErrPropHasActiveRepair)
+	}
+}
+
 func TestRepeatedOperations(t *testing.T) {
 	svc := setupService()
 	prop, _ := svc.RegisterProp("马鞭", "鞭")
