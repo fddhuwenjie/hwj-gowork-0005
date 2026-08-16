@@ -167,7 +167,7 @@ func (s *Service) UpdateRepairOrderStatus(orderID, newStatus string) (*model.Rep
 			return nil, ErrInvalidRepairTransition
 		}
 	case model.RepairStatusCompleted:
-		if order.Status != model.RepairStatusInProgress {
+		if order.Status != model.RepairStatusPending && order.Status != model.RepairStatusInProgress {
 			return nil, ErrInvalidRepairTransition
 		}
 	default:
