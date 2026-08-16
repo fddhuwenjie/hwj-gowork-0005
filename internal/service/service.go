@@ -191,7 +191,7 @@ func (s *Service) UpdateRepairOrderStatus(orderID, newStatus string) (*model.Rep
 // GetUnavailableProps 获取所有不可用道具
 func (s *Service) GetUnavailableProps() ([]model.Prop, error) {
 	var result []model.Prop
-	statuses := []string{model.PropStatusBorrowed, model.PropStatusUnderRepair}
+	statuses := []string{model.PropStatusBorrowed}
 	for _, st := range statuses {
 		props, err := s.store.ListPropsByStatus(st)
 		if err != nil {

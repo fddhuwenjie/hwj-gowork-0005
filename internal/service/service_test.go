@@ -136,3 +136,27 @@ func TestRepeatedOperations(t *testing.T) {
 		t.Fatalf("已完成工单再更新应返回 ErrInvalidRepairTransition, 实得 %v", err)
 	}
 }
+
+func TestGetUnavailablePropsIncludesRepairingProps(t *testing.T) {
+	svc := setupService()
+	borrowed, _ := svc.RegisterProp("马鞭", "手持")
+	repairing, _ := svc.RegisterProp("靠旗", "服饰")
+	if _, err := svc.BorrowProp(borrowed.ID, "演员甲"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.CreateRepairOrder(repairing.ID, "旗杆开裂"); err != nil {
+		t.Fatal(err)
+	}
+
+	props, err := svc.GetUnavailableProps()
+	if err != nil {
+		t.Fatal(err)
+	}
+	seen := make(map[string]bool, len(props))
+	for _, prop := range props {
+		seen[prop.ID] = true
+	}
+	if !seen[borrowed.ID] || !seen[repairing.ID] {
+		t.Fatalf("不可用清单缺少借用中或修护中道具: %+v", props)
+	}
+}
