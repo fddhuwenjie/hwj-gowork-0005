@@ -119,19 +119,18 @@ func (s *Service) ReturnProp(borrowID string, damaged bool) (*model.BorrowRecord
 
 // CreateRepairOrder 手动创建修护工单
 func (s *Service) CreateRepairOrder(propID, note string) (*model.RepairOrder, error) {
-	prop, err := s.store.GetProp(propID)
-	if err != nil {
+	if _, err := s.store.GetProp(propID); err != nil {
 		return nil, err
 	}
-	if prop.Status == model.PropStatusUnderRepair {
-		// 已经修护中，检查是否有未完成工单
-		if _, err := s.store.GetActiveRepairOrderByProp(propID); err == nil {
-			return nil, ErrPropHasActiveRepair
-		}
-	}
-	// 检查是否有未完成工单（冗余）
+
+	// 先检查是否有未完成修护工单，避免重复送修
 	if _, err := s.store.GetActiveRepairOrderByProp(propID); err == nil {
 		return nil, ErrPropHasActiveRepair
+	}
+	// 再检查是否有进行中借用：借用中的道具不得送修，否则会把道具状态
+	// 从 borrowed 改成 under_repair，使同一件道具同时存在有效借用和未完成修护。
+	if _, err := s.store.GetActiveBorrowByProp(propID); err == nil {
+		return nil, ErrPropHasActiveBorrow
 	}
 
 	// 更新道具状态为修护中

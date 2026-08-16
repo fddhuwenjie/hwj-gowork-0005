@@ -56,6 +56,43 @@ func TestBorrowAndRepairMutex(t *testing.T) {
 	}
 }
 
+// TestRepairOrderBlockedWhileBorrowed 锁死互斥失效的修复：
+// 道具仍处于借用中时手工创建修护工单，必须被拒绝，且不得形成"同一件道具
+// 同时存在有效借用和未完成修护"的冲突状态。
+func TestRepairOrderBlockedWhileBorrowed(t *testing.T) {
+	svc := setupService()
+	prop, err := svc.RegisterProp("青龙偃月刀", "刀枪")
+	if err != nil {
+		t.Fatalf("注册道具失败: %v", err)
+	}
+	if _, err := svc.BorrowProp(prop.ID, "张三"); err != nil {
+		t.Fatalf("借用失败: %v", err)
+	}
+
+	// 借用中尝试送修，必须被拒绝
+	_, err = svc.CreateRepairOrder(prop.ID, "借用期间送修")
+	if err != ErrPropHasActiveBorrow {
+		t.Fatalf("期望错误 ErrPropHasActiveBorrow, 实得 %v", err)
+	}
+
+	// 校验冲突未形成：不存在未完成修护工单
+	if _, err := svc.store.GetActiveRepairOrderByProp(prop.ID); err == nil {
+		t.Fatal("借用中不应创建修护工单，却存在未完成工单")
+	}
+	// 借用记录仍然有效
+	if _, err := svc.store.GetActiveBorrowByProp(prop.ID); err != nil {
+		t.Fatalf("借用记录应仍为 active: %v", err)
+	}
+	// 道具状态仍为借用中，未被改成修护中
+	p, err := svc.store.GetProp(prop.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p.Status != model.PropStatusBorrowed {
+		t.Fatalf("道具状态应仍为 borrowed, 实为 %s", p.Status)
+	}
+}
+
 func TestReturnWithDamageCreatesRepair(t *testing.T) {
 	svc := setupService()
 	prop, err := svc.RegisterProp("凤冠", "头面")
