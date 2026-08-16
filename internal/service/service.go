@@ -167,7 +167,8 @@ func (s *Service) UpdateRepairOrderStatus(orderID, newStatus string) (*model.Rep
 			return nil, ErrInvalidRepairTransition
 		}
 	case model.RepairStatusCompleted:
-		if order.Status != model.RepairStatusPending && order.Status != model.RepairStatusInProgress {
+		// 只有修护中(in_progress)的工单才能标记为已完成，禁止待处理(pending)直接跳过修护环节
+		if order.Status != model.RepairStatusInProgress {
 			return nil, ErrInvalidRepairTransition
 		}
 	default:
