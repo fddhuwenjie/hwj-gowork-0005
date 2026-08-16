@@ -93,8 +93,8 @@ func (s *Service) ReturnProp(borrowID string, damaged bool) (*model.BorrowRecord
 	}
 
 	if damaged {
-		// 更新道具状态为修护中
-		if err := s.store.UpdatePropStatus(record.PropID, model.PropStatusAvailable); err != nil {
+		// 更新道具状态为修护中，与自动创建的待处理修护工单保持一致
+		if err := s.store.UpdatePropStatus(record.PropID, model.PropStatusUnderRepair); err != nil {
 			return nil, nil, err
 		}
 		// 自动创建待处理修护工单
