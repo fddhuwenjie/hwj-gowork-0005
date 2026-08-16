@@ -10,22 +10,22 @@ import (
 )
 
 var (
-	ErrPropNotFound       = errors.New("道具不存在")
-	ErrBorrowNotFound     = errors.New("借用记录不存在")
-	ErrRepairNotFound     = errors.New("修护工单不存在")
-	ErrActiveBorrowExists = errors.New("存在进行中的借用记录")
-	ErrActiveRepairExists = errors.New("存在未完成的修护工单")
+	ErrPropNotFound        = errors.New("道具不存在")
+	ErrBorrowNotFound      = errors.New("借用记录不存在")
+	ErrRepairNotFound      = errors.New("修护工单不存在")
+	ErrActiveBorrowExists  = errors.New("存在进行中的借用记录")
+	ErrActiveRepairExists  = errors.New("存在未完成的修护工单")
 )
 
 // MemoryStore 是线程安全的内存存储实现
 type MemoryStore struct {
-	mu        sync.RWMutex
-	props     map[string]*model.Prop
-	borrows   map[string]*model.BorrowRecord
-	repairs   map[string]*model.RepairOrder
-	propSeq   int
-	borrowSeq int
-	repairSeq int
+	mu            sync.RWMutex
+	props         map[string]*model.Prop
+	borrows       map[string]*model.BorrowRecord
+	repairs       map[string]*model.RepairOrder
+	propSeq       int
+	borrowSeq     int
+	repairSeq     int
 }
 
 func NewMemoryStore() *MemoryStore {
@@ -122,7 +122,8 @@ func (s *MemoryStore) GetBorrowRecord(id string) (*model.BorrowRecord, error) {
 	if !ok {
 		return nil, ErrBorrowNotFound
 	}
-	return b, nil
+	cp := *b
+	return &cp, nil
 }
 
 // GetActiveBorrowByProp 获取指定道具的进行中借用记录
